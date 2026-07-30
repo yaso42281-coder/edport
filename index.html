@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPortal Workspace — Ultimate Next-Gen</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS Library CDN -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Separate Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Authentication Screen -->
+    <div id="auth-container">
+        <div class="auth-card">
+            <div class="auth-badge"><i data-lucide="shield-check" class="inline-icon"></i> Secure Portal</div>
+            <h2>EduPortal Workspace</h2>
+            <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">Sign in to access your interactive learning suite</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Select Role</label>
+                    <select id="role-select">
+                        <option value="student">Student</option>
+                        <option value="teacher">Teacher</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" placeholder="Enter username (case-insensitive)" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Enter password (case-sensitive)" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn"><i data-lucide="log-in" class="inline-icon"></i> Launch Workspace</button>
+                <div id="error-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Dashboard -->
+    <div id="dashboard" style="display: none;">
+        <header>
+            <h1><i data-lucide="graduation-cap" class="inline-icon" style="width: 26px; height: 26px; color: var(--primary);"></i> EduPortal <span style="font-weight: 300; opacity: 0.7; font-size: 1rem;">Enterprise</span></h1>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div id="user-pill" style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.85rem;">
+                    <i data-lucide="user-circle" class="inline-icon" style="color: var(--primary);"></i> <span id="current-user-display" style="font-weight: 600;"></span>
+                </div>
+                <button class="btn-sm" onclick="logout()" style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #f87171;"><i data-lucide="log-out" class="inline-icon"></i> Logout</button>
+            </div>
+        </header>
+
+        <nav class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('videos', event)"><i data-lucide="video" class="inline-icon"></i> Video Lessons</button>
+            <button class="tab-btn" onclick="switchTab('tests', event)"><i data-lucide="file-text" class="inline-icon"></i> Exams & Quizzes</button>
+            <button class="tab-btn" onclick="switchTab('community', event)"><i data-lucide="message-square" class="inline-icon"></i> Community Chat <span id="chat-badge-count" class="tab-pill" style="display:none;">0</span></button>
+            <button class="tab-btn" id="nav-students-btn" onclick="switchTab('students', event)" style="display: none;"><i data-lucide="users" class="inline-icon"></i> Students & Proctoring</button>
+            <button class="tab-btn" id="nav-myresults-btn" onclick="switchTab('myresults', event)" style="display: none;"><i data-lucide="award" class="inline-icon"></i> My Results</button>
+        </nav>
+
+        <main>
+            <!-- Videos Tab -->
+            <div id="videos-tab" class="tab-content active">
+                <div class="tab-header-flex">
+                    <div>
+                        <h2>Video Lessons Library</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Stream course lectures and instructional media</p>
+                    </div>
+                </div>
+                <div id="teacher-video-panel" class="content-card" style="margin-top: 20px; display: none; background: rgba(15, 23, 42, 0.6);">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px;"><i data-lucide="upload-cloud" class="inline-icon" style="color: var(--primary);"></i> Upload New Video Lesson</h3>
+                    <div class="form-group">
+                        <label>Lesson Title</label>
+                        <input type="text" id="vid-title" placeholder="Enter comprehensive video title">
+                    </div>
+                    <div class="form-group">
+                        <label>Video File (MP4 format)</label>
+                        <input type="file" id="vid-file" accept="video/mp4">
+                    </div>
+                    <button class="btn" onclick="addVideo()"><i data-lucide="upload" class="inline-icon"></i> Publish Video Stream</button>
+                </div>
+                <div id="videos-grid" class="grid"></div>
+            </div>
+
+            <!-- Tests Tab -->
+            <div id="tests-tab" class="tab-content">
+                <div class="tab-header-flex">
+                    <div>
+                        <h2>Exams & Secure Assessments</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Complete random-subset assessments with anti-cheat protection</p>
+                    </div>
+                </div>
+                <div id="teacher-test-panel" class="content-card" style="margin-top: 20px; display: none; background: rgba(15, 23, 42, 0.6);">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px;"><i data-lucide="cpu" class="inline-icon" style="color: var(--primary);"></i> Create Randomized Exam Model</h3>
+                    <div class="form-group">
+                        <label>Exam Title</label>
+                        <input type="text" id="test-title" placeholder="e.g. Advanced Python Midterm Assessment">
+                    </div>
+                    <div class="form-group">
+                        <label>Questions Assigned Per Student (Random Subset Pool)</label>
+                        <input type="number" id="test-pool-count" value="5" min="1">
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+                    <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-muted);">Question Bank Builder</h4>
+                    <div id="builder-questions-container"></div>
+                    <button class="btn-sm" onclick="addQuestionField()" style="margin-top: 12px; background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text);"><i data-lucide="plus" class="inline-icon"></i> Add Question to Pool</button>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="saveTest()"><i data-lucide="save" class="inline-icon"></i> Publish Secure Exam</button>
+                    </div>
+                </div>
+                <div id="tests-grid" class="grid" style="margin-top: 24px;"></div>
+            </div>
+
+            <!-- Enhanced Community Tab -->
+            <div id="community-tab" class="tab-content">
+                <div class="tab-header-flex">
+                    <div>
+                        <h2>Discussion Feed & Collaboration Hub</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Chat with peers, share code snippets, and post attachments in real-time</p>
+                    </div>
+                </div>
+                <div class="content-card" style="margin-top: 20px;">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <textarea id="chat-msg" placeholder="Share a question, code snippet, or update with the class... (Tip: Wrap code blocks with ```)" style="width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 10px; resize: vertical; min-height: 100px; background: rgba(15, 23, 42, 0.6); color: var(--text); outline: none; transition: all 0.3s;"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <label class="btn-sm" style="background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 6px; margin-bottom: 0;">
+                                <i data-lucide="paperclip" class="inline-icon"></i> Attach Image/File
+                                <input type="file" id="chat-attachment" accept="image/*" style="display: none;" onchange="previewAttachmentName()">
+                            </label>
+                            <span id="attachment-label" style="font-size: 0.8rem; color: var(--text-muted);"></span>
+                        </div>
+                        <button class="btn" onclick="postMessage()" style="width: auto; padding: 10px 24px;"><i data-lucide="send" class="inline-icon"></i> Post Message</button>
+                    </div>
+                </div>
+                <div id="chat-feed" style="margin-top: 24px;"></div>
+            </div>
+
+            <!-- Students & Proctoring Management Tab (Teacher Only) -->
+            <div id="students-tab" class="tab-content">
+                <h2>Student Management & Account Credentials</h2>
+                <div class="content-card" style="margin-top: 20px; background: rgba(15, 23, 42, 0.6);">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 16px; font-weight: 600;">Create Student Account</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: flex-end;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Username</label>
+                            <input type="text" id="new-student-user" placeholder="Username">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Password</label>
+                            <input type="text" id="new-student-pass" placeholder="Password">
+                        </div>
+                        <button class="btn" onclick="createNewStudent()"><i data-lucide="user-plus" class="inline-icon"></i> Add Account</button>
+                    </div>
+                </div>
+                <div id="accounts-container" style="margin-top: 20px;"></div>
+
+                <h2 style="margin-top: 40px;">Exam Results & Anti-Cheating Proctoring Logs</h2>
+                <div style="display: flex; gap: 16px; align-items: center; margin: 16px 0 20px 0; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 260px;">
+                        <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Filter by Exam Model</label>
+                        <select id="filter-exam-select" onchange="loadStudentResults()" style="padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; width: 100%; background: rgba(15, 23, 42, 0.6); color: var(--text);">
+                            <option value="all">All Exams</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; align-items: flex-end;">
+                        <button class="btn" onclick="exportResultsToExcel()" style="background: linear-gradient(135deg, #059669, #10b981); margin-top: 22px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);"><i data-lucide="file-spreadsheet" class="inline-icon"></i> Export as Excel (.csv)</button>
+                    </div>
+                </div>
+                <div id="results-container" style="margin-top: 12px;"></div>
+            </div>
+
+            <!-- Student My Results Tab -->
+            <div id="myresults-tab" class="tab-content">
+                <h2>My Examination Results & Feedback</h2>
+                <div id="my-results-container" style="margin-top: 20px;"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Secure Exam Modal Runner -->
+    <div id="exam-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="exam-modal-title" style="font-size: 1.15rem; font-weight: 600;">Secure Examination</h3>
+            </div>
+            <div class="modal-body" id="exam-modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn" onclick="submitActiveExam()" style="background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);"><i data-lucide="check-circle" class="inline-icon"></i> Submit Completed Exam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review & Answer Audit Modal -->
+    <div id="answer-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 style="font-size: 1.15rem; font-weight: 600;">Submission Audit & Grading</h3>
+                <button onclick="closeModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-answers-body"></div>
+            <div class="modal-footer">
+                <button class="btn-sm" onclick="closeModal()" style="background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text);">Close Window</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Separate JavaScript Link -->
+    <script src="script.js"></script>
+</body>
+</html>
